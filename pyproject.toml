@@ -1,0 +1,12 @@
+[project]
+name = "aasd"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.165.0",
+    "langchain-openai>=1.8.5",
+    "langgraph>=1.2.25",
+    "openai>=3.62.2",
+]
