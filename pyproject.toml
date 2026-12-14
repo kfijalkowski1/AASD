@@ -10,3 +10,9 @@ dependencies = [
     "langgraph>=1.2.25",
     "openai>=3.62.2",
 ]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.7",
+    "ty>=1.4.0",
+]
