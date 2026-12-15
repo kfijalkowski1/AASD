@@ -11,6 +11,8 @@ dependencies = [
     "langgraph-checkpoint-postgres>=3.3.0",
     "langgraph-checkpoint-sqlite>=3.2.0",
     "openai>=3.62.2",
+    "psycopg[binary]>=3.3.10",
+    "uvicorn>=0.57.0",
 ]
 
 [dependency-groups]
@@ -28,3 +30,5 @@ setup = [
     { cmd = "uv sync" },
     { cmd = "uv run pre-commit install" },
 ]
+format = "ruff format backend tests"
+dev = "uvicorn backend.infrastructure.api.app:app --reload"

@@ -30,5 +30,7 @@ def graph_draft():
     )
 
 
-def build_session_graph(checkpointer):
+def build_session_graph(checkpointer, store=None):
+    if store:
+        return graph_draft().compile(checkpointer=checkpointer, store=store)
     return graph_draft().compile(checkpointer=checkpointer)

@@ -17,3 +17,8 @@ uv run poe setup
 ```
 
 Task synchronizuje zależności (`uv sync`) oraz instaluje hooki `pre-commit` (`ruff format backend`, testy architektury `pytest` oraz `ty` w trybie ostrzeżeń).
+
+**Uruchomienie serwera**
+```bash
+uv run poe dev
+```

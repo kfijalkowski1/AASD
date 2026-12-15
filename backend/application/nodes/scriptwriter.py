@@ -16,12 +16,12 @@ def propose_action(state: SessionState) -> SessionStateUpdate:
     )
 
 
-def correct_action(session: SessionState) -> SessionStateUpdate:
+def correct_action(state: SessionState) -> SessionStateUpdate:
     # TODO: based on proposed action and guard feedback, correct action and save corrected to db
-    llm_mock(session.plan_id, session.user_id)
+    llm_mock(state.plan_id, state.user_id)
 
     return SessionStateUpdate(
-        action_id=f"action-123-{session.step_index}",
+        action_id=f"action-123-{state.step_index}",
         action_text="corrected action",
         history_steps=["scriptwriter:correct_action"],
     )

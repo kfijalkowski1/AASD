@@ -224,3 +224,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Sqlite
+/checkpoints.sqlite
+/checkpoints.sqlite-shm
+/checkpoints.sqlite-wal
