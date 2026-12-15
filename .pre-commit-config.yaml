@@ -1,0 +1,31 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format backend
+        entry: uv run ruff format backend
+        language: system
+        pass_filenames: false
+        types: [python]
+
+      - id: ruff-check
+        name: ruff check backend & tests
+        entry: bash -c 'uv run ruff check backend tests || { echo "Problems found. Run \"uv run poe format\" to fix imports and formatting."; exit 1; }'
+        language: system
+        pass_filenames: false
+        types: [ python ]
+
+      - id: pytest-arch
+        name: pytest architecture
+        entry: uv run pytest tests/test_architecture.py
+        language: system
+        pass_filenames: false
+        types: [python]
+
+      - id: ty-warn
+        name: ty check (warn)
+        entry: uv run ty check --warn all --exit-zero backend
+        language: system
+        pass_filenames: false
+        verbose: true
+        types: [python]
