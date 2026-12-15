@@ -8,3 +8,12 @@ System agentowy polegający na aktywnym i interaktywnym treningu cyberbezpiecze�
 - Krzysztof Fijałkowski
 - Kajetan Rożej
 - Patryk Jan Sozański
+
+## Setup
+Wymagany jest [`uv`](https://docs.astral.sh/uv/). Po sklonowaniu repozytorium uruchom:
+
+```bash
+uv run poe setup
+```
+
+Task synchronizuje zależności (`uv sync`) oraz instaluje hooki `pre-commit` (`ruff format backend`, testy architektury `pytest` oraz `ty` w trybie ostrzeżeń).

@@ -8,11 +8,23 @@ dependencies = [
     "fastapi>=0.165.0",
     "langchain-openai>=1.8.5",
     "langgraph>=1.2.25",
+    "langgraph-checkpoint-postgres>=3.3.0",
+    "langgraph-checkpoint-sqlite>=3.2.0",
     "openai>=3.62.2",
 ]
 
 [dependency-groups]
 dev = [
+    "poethepoet>=0.49.0",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytestarch>=5.1.1",
     "ruff>=0.17.7",
     "ty>=1.4.0",
+]
+
+[tool.poe.tasks]
+setup = [
+    { cmd = "uv sync" },
+    { cmd = "uv run pre-commit install" },
 ]

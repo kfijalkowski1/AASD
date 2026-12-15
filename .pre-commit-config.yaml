@@ -1,0 +1,24 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format backend
+        entry: uv run ruff format backend
+        language: system
+        pass_filenames: false
+        types: [python]
+
+      - id: pytest-arch
+        name: pytest architecture
+        entry: uv run pytest tests/test_architecture.py
+        language: system
+        pass_filenames: false
+        types: [python]
+
+      - id: ty-warn
+        name: ty check (warn)
+        entry: uv run ty check --warn all --exit-zero backend
+        language: system
+        pass_filenames: false
+        verbose: true
+        types: [python]
