@@ -50,3 +50,9 @@ class SessionState(BaseModel):
     quiz_answers: str | None = None
     history_steps: Annotated[list[str], add] = Field(default_factory=list)
     action_text: str | None = None
+
+
+class UserReaction(BaseModel):
+    flagged: bool
+    opened: bool
+    clicked: bool

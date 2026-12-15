@@ -1,23 +1,31 @@
+import logging
 from typing import Annotated
 from uuid import uuid4
 
 from fastapi import (
     APIRouter,
-    Depends,
     BackgroundTasks,
-    status as http_status,
+    Depends,
     HTTPException,
 )
-from langgraph.graph.state import CompiledStateGraph
+from fastapi import status as http_status
 from langchain_core.runnables import RunnableConfig
-from backend.infrastructure.api.dependencies import get_graph
+from langgraph.graph.state import CompiledStateGraph
+from langgraph.types import Command
+from pydantic import ValidationError
+
 from backend.domain.session import SessionState
+from backend.infrastructure.api.dependencies import get_graph, get_inflight_sessions
 from backend.infrastructure.schemas import (
+    RESUME_PAYLOAD_VALIDATORS,
+    ResumeSessionRequest,
+    ResumeSessionResponse,
+    SessionStatusResponse,
     StartSessionRequest,
     StartSessionResponse,
-    SessionStatusResponse,
 )
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 
 
@@ -30,7 +38,15 @@ async def start_session(
     execution_id = str(uuid4())
     initial_state = SessionState(execution_id=execution_id, user_id=body.user_id)
     config: RunnableConfig = {"configurable": {"thread_id": execution_id}}
-    background_tasks.add_task(graph.ainvoke, initial_state, config=config)
+    await graph.aupdate_state(config, initial_state.model_dump(), as_node="__start__")
+
+    async def start() -> None:
+        try:
+            await graph.ainvoke(None, config=config, version="v2")
+        except Exception:
+            logger.exception("Failed to start session %s", execution_id)
+
+    background_tasks.add_task(start)
     return StartSessionResponse(execution_id=execution_id)
 
 
@@ -45,15 +61,76 @@ async def get_session(
             status_code=http_status.HTTP_404_NOT_FOUND, detail="Session not found"
         )
 
-    status = snapshot.values.get("status", 200)
+    status = snapshot.values.get("status", "running")
     error = snapshot.values.get("error")
     next_nodes = list(snapshot.next)
-    interrupts = snapshot.interrupts[0].value if snapshot.interrupts else None
-
+    interrupt = snapshot.interrupts[0].value if snapshot.interrupts else None
+    history_steps = snapshot.values.get("history_steps", [])
     return SessionStatusResponse(
         status=status,
         error=error,
         next_nodes=next_nodes,
-        interrupts=interrupts,
-        history_steps=[],
+        interrupt=interrupt,
+        history_steps=history_steps,
     )
+
+
+@router.post("/{execution_id}/react", status_code=http_status.HTTP_202_ACCEPTED)
+async def resume_session(
+    body: ResumeSessionRequest,
+    execution_id: str,
+    background_tasks: BackgroundTasks,
+    graph: Annotated[CompiledStateGraph, Depends(get_graph)],
+    inflight_sessions: Annotated[set[str], Depends(get_inflight_sessions)],
+) -> ResumeSessionResponse:
+    if execution_id in inflight_sessions:
+        raise HTTPException(
+            status_code=http_status.HTTP_409_CONFLICT,
+        )
+
+    inflight_sessions.add(execution_id)
+    payload_to_resume = None
+    try:
+        config: RunnableConfig = {"configurable": {"thread_id": execution_id}}
+        snapshot = await graph.aget_state(config)
+
+        if not snapshot.values:
+            raise HTTPException(
+                status_code=http_status.HTTP_404_NOT_FOUND, detail="Session not found"
+            )
+
+        if not snapshot.interrupts:
+            raise HTTPException(
+                status_code=http_status.HTTP_409_CONFLICT,
+            )
+
+        next_node = snapshot.next[0] if snapshot.next else None
+        validator = RESUME_PAYLOAD_VALIDATORS.get(next_node) if next_node else None
+        if validator is not None:
+            try:
+                validated = validator.validate_python(body.payload)
+            except ValidationError as exc:
+                raise HTTPException(
+                    status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=exc.errors(),
+                ) from exc
+            payload_to_resume = validator.dump_python(validated, mode="json")
+        else:
+            payload_to_resume = body.payload
+    except Exception:
+        inflight_sessions.discard(execution_id)
+        raise
+
+    async def resume() -> None:
+        try:
+            await graph.ainvoke(
+                Command(resume=payload_to_resume), config=config, version="v2"
+            )
+        except Exception:
+            logger.exception("Failed to resume session %s", execution_id)
+        finally:
+            inflight_sessions.discard(execution_id)
+
+    background_tasks.add_task(resume)
+
+    return ResumeSessionResponse()

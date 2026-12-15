@@ -1,4 +1,3 @@
-# Opcjonalnie dodajesz backend/infrastructure/api/health.py jako drugi router.
 from fastapi import APIRouter
 
 router = APIRouter(tags=["health"])

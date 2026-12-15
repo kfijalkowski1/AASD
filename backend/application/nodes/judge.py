@@ -1,7 +1,9 @@
+from typing import Literal
+
 from langgraph.types import Command
+
 from backend.domain.session import SessionState, SessionStateUpdate
 from backend.mocks import llm_mock
-from typing import Literal
 
 JudgeTarget = Literal["tutor_debrief", "scriptwriter_propose", "__end__"]
 
@@ -9,7 +11,14 @@ JudgeTarget = Literal["tutor_debrief", "scriptwriter_propose", "__end__"]
 def judge(
     state: SessionState,
 ) -> Command[JudgeTarget]:
-    result = llm_mock(state.action_id, state.action_text, state.last_reaction)
+    result = llm_mock(
+        state.action_id,
+        state.action_text,
+        state.flagged,
+        state.opened,
+        state.clicked,
+        state.last_reaction,
+    )
 
     if state.action_is_terminal:
         # TODO: update score / save reaction?

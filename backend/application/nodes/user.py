@@ -1,12 +1,6 @@
 from langgraph.types import interrupt
-from backend.domain.session import SessionState, SessionStateUpdate
-from pydantic import BaseModel
 
-
-class UserReaction(BaseModel):
-    flagged: bool
-    opened: bool
-    clicked: bool
+from backend.domain.session import SessionState, SessionStateUpdate, UserReaction
 
 
 def await_user_reaction(state: SessionState) -> SessionStateUpdate:
@@ -37,6 +31,9 @@ def await_debrief_ack(state: SessionState) -> SessionStateUpdate:
     )
 
     # TODO: check if debrief was finished?
+    if not response:
+        # TODO: ask again?
+        ...
 
     return SessionStateUpdate(history_steps=["user:debrief_ack"])
 

@@ -1,5 +1,8 @@
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
-from backend.application.nodes import planner, guard, judge, tutor, user, scriptwriter
+from langgraph.store.base import BaseStore
+
+from backend.application.nodes import guard, judge, planner, scriptwriter, tutor, user
 from backend.domain.session import SessionState
 
 
@@ -30,7 +33,9 @@ def graph_draft():
     )
 
 
-def build_session_graph(checkpointer, store=None):
+def build_session_graph(
+    checkpointer: BaseCheckpointSaver, store: BaseStore | None = None
+):
     if store:
         return graph_draft().compile(checkpointer=checkpointer, store=store)
     return graph_draft().compile(checkpointer=checkpointer)
